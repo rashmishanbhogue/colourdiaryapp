@@ -1,7 +1,9 @@
 // diary_storage.dart
 
 import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/diary_entry.dart';
 
 class DiaryStorage {
@@ -12,25 +14,38 @@ class DiaryStorage {
 
     final rawData = preferences.getString(storageKey);
 
-    if (rawData == null || rawData.isEmpty) return {};
+    if (rawData == null || rawData.isEmpty) {
+      return {};
+    }
 
     try {
-      final Map<String, dynamic> decodedData = jsonDecode(rawData);
+      final decodedData = jsonDecode(rawData);
+
+      if (decodedData is! Map<String, dynamic>) {
+        return {};
+      }
 
       final Map<String, DiaryEntry> entries = {};
 
-      decodedData.forEach((dateKey, colourHex) {
-        if (colourHex is! String) return;
+      decodedData.forEach((storedDateKey, colourHex) {
+        if (colourHex is! String || !DiaryEntry.isValidHex(colourHex)) {
+          return;
+        }
 
-        final date = DateTime.tryParse(dateKey);
+        final date = DateTime.tryParse(storedDateKey);
 
-        if (date == null) return;
+        if (date == null || storedDateKey != dateKey(date)) {
+          return;
+        }
 
-        entries[dateKey] = DiaryEntry(date: date, colourHex: colourHex);
+        entries[storedDateKey] = DiaryEntry(
+          date: date,
+          colourHex: colourHex.startsWith('#') ? colourHex : '#$colourHex',
+        );
       });
 
       return entries;
-    } catch (_) {
+    } on FormatException {
       return {};
     }
   }
@@ -40,8 +55,8 @@ class DiaryStorage {
 
     final Map<String, String> data = {};
 
-    entries.forEach((dateKey, entry) {
-      data[dateKey] = entry.colourHex;
+    entries.forEach((storedDateKey, entry) {
+      data[storedDateKey] = entry.colourHex;
     });
 
     await preferences.setString(storageKey, jsonEncode(data));
@@ -53,5 +68,13 @@ class DiaryStorage {
     entries[entry.dateKey] = entry;
 
     await saveDiary(entries);
+  }
+
+  String dateKey(DateTime date) {
+    final year = date.year.toString().padLeft(4, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+
+    return '$year-$month-$day';
   }
 }

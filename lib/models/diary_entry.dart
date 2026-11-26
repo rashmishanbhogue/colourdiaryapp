@@ -18,11 +18,16 @@ class DiaryEntry {
 
   Color get colour {
     final hex = colourHex.replaceFirst('#', '');
+
     return Color(int.parse('FF$hex', radix: 16));
   }
 
-  static String colourToHex(Color colour) {
-    final value = colour.toARGB32() & 0xFFFFFF;
+  static bool isValidHex(String value) {
+    return RegExp(r'^#?[0-9a-fA-F]{6}$').hasMatch(value);
+  }
+
+  static String colourToHex(Color color) {
+    final value = color.toARGB32() & 0xFFFFFF;
 
     return '#${value.toRadixString(16).padLeft(6, '0')}';
   }
