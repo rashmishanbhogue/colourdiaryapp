@@ -49,18 +49,22 @@ class YearCalendar extends StatelessWidget {
     return date.isAfter(currentDate);
   }
 
+  bool isToday(DateTime date) {
+    final today = DateTime.now();
+
+    return date.year == today.year &&
+        date.month == today.month &&
+        date.day == today.day;
+  }
+
   Widget buildDayCell(int month, int day) {
     final date = DateTime(year, month + 1, day);
     final entry = entries[dateKey(date)];
-    final isFuture = isFutureDate(date);
 
-    final today = DateTime.now();
-    final isToday =
-        date.year == today.year &&
-        date.month == today.month &&
-        date.day == today.day;
+    final future = isFutureDate(date);
+    final today = isToday(date);
 
-    if (isFuture) {
+    if (future) {
       return SizedBox(
         height: 30,
         child: Center(
@@ -76,6 +80,31 @@ class YearCalendar extends StatelessWidget {
       );
     }
 
+    final dayDot = Container(
+      width: 17,
+      height: 17,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: entry?.colour ?? const Color(0xFFEDE8E0),
+        border: entry == null
+            ? Border.all(color: const Color(0xFFE5DED4), width: 0.7)
+            : null,
+        boxShadow: today
+            ? [
+                BoxShadow(
+                  color: const Color(0xFF2C2C2A).withValues(alpha: 0.9),
+                  spreadRadius: 1.5,
+                  blurRadius: 0,
+                ),
+              ]
+            : null,
+      ),
+    );
+
+    if (!today) {
+      return SizedBox(height: 30, child: Center(child: dayDot));
+    }
+
     return SizedBox(
       height: 30,
       child: Material(
@@ -83,28 +112,7 @@ class YearCalendar extends StatelessWidget {
         child: InkWell(
           onTap: () => onDateTap(date),
           customBorder: const CircleBorder(),
-          child: Center(
-            child: Container(
-              width: 17,
-              height: 17,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: entry?.colour ?? const Color(0xFFEDE8E0),
-                border: entry == null
-                    ? Border.all(color: const Color(0xFFE5DED4), width: 0.7)
-                    : null,
-                boxShadow: isToday
-                    ? [
-                        BoxShadow(
-                          color: const Color(0xFF2C2C2A).withValues(alpha: 0.9),
-                          spreadRadius: 1.5,
-                          blurRadius: 0,
-                        ),
-                      ]
-                    : null,
-              ),
-            ),
-          ),
+          child: Center(child: dayDot),
         ),
       ),
     );
